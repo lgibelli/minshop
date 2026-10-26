@@ -65,4 +65,13 @@ describe('Workers cache purge', () => {
     expect(purge).toHaveBeenCalledOnce();
     expect(purge).toHaveBeenCalledWith({ tags: ['product:prod_a'] });
   });
+
+  it('skips every purge on a Worker without a cache (cache.enabled: false)', async () => {
+    // The runtime's `cache` has no `purge` there.
+    const uncached = {} as CachePurger;
+    await expect(purgeCacheTags(['catalog'], uncached)).resolves.toBeUndefined();
+    await expect(purgeProductCache(['prod_a'], uncached)).resolves.toBeUndefined();
+    await expect(purgeEntireCache(uncached)).resolves.toBeUndefined();
+    await expect(purgeStockProductCache(['prod_a'], uncached)).resolves.toBeUndefined();
+  });
 });

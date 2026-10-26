@@ -19,6 +19,15 @@ function purgeFailure(
 }
 
 /**
+ * A Worker deployed with `cache.enabled: false` (the template's default, as on
+ * a fresh workers.dev instance) gets a runtime `cache` without `purge`. Nothing
+ * is cached there, so there is nothing to invalidate.
+ */
+function cacheEnabled(purger: CachePurger): boolean {
+  return typeof purger.purge === 'function';
+}
+
+/**
  * Invalidate low-frequency content mutations synchronously after their D1
  * write. A failed tag purge falls back to the whole entrypoint cache; if that
  * also fails, the handler fails rather than silently accepting stale content.
@@ -28,7 +37,7 @@ export async function purgeCacheTags(
   purger: CachePurger = cache,
 ): Promise<void> {
   const normalized = normalizeCacheTags(tags);
-  if (normalized.length === 0) return;
+  if (normalized.length === 0 || !cacheEnabled(purger)) return;
 
   try {
     const result = await purger.purge({ tags: normalized });
@@ -60,6 +69,7 @@ export function purgeProductCache(
 export async function purgeEntireCache(
   purger: CachePurger = cache,
 ): Promise<void> {
+  if (!cacheEnabled(purger)) return;
   try {
     const result = await purger.purge({ purgeEverything: true });
     if (result.success) return;
@@ -80,7 +90,7 @@ export async function purgeStockProductCache(
   purger: CachePurger = cache,
 ): Promise<void> {
   const tags = productCacheTags(productPublicIds);
-  if (tags.length === 0) return;
+  if (tags.length === 0 || !cacheEnabled(purger)) return;
 
   try {
     const result = await purger.purge({ tags });

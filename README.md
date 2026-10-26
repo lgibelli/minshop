@@ -240,7 +240,8 @@ crosses available / sold out. Exact stock counts appear only on private cart and
 checkout pages. Stock purges target the affected `product:prod_…` tags, are
 best-effort, and never fall back to purging the whole cache; the bounded
 10-minute shared TTL remains the safety net for rate limits or transient purge
-failures.
+failures. A Worker with `cache.enabled: false` caches nothing, so its purges are
+skipped.
 
 ### Cross-version cache
 
